@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Added
+
+- Name the repos whose pull requests need a manual merge before a run, and
+  report each such pull request in its own line and in
+  `.gg/maintain_logs/manual_merges.txt` as soon as it is open
+
+### Fixed
+
+- Find the checkouts of repos with a local Windows path as remote
+
 ### Changed
 
 - Upgrade the SDK and the DNA and run migrate_doc_structure.dart

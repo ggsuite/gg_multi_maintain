@@ -71,18 +71,20 @@ abstract class RepoHost {
     for (final dir in RepoFolderResolver.repoDirs(folder.path)) {
       final url = RepoFolderResolver.remoteUrl(dir);
       if (url == null) continue;
-      // A url gg cannot attribute, like a local path, is compared as it is.
-      byRemote.putIfAbsent(
-        RepoFolderResolver.urlIdentity(url) ?? url,
-        () => dir,
-      );
+      byRemote.putIfAbsent(_comparable(url), () => dir);
     }
     return {
-      for (final repo in repos)
-        repo.key:
-            ?byRemote[RepoFolderResolver.urlIdentity(repo.url) ?? repo.url],
+      for (final repo in repos) repo.key: ?byRemote[_comparable(repo.url)],
     };
   }
+
+  /// The identity of [url]; a url gg cannot attribute, like a local path, is
+  /// compared as it is. `.git/config` doubles the backslashes of a Windows
+  /// path, and a path read from there and cloned again doubles them once
+  /// more, so a run of backslashes counts as one.
+  static String _comparable(String url) =>
+      RepoFolderResolver.urlIdentity(url) ??
+      url.replaceAll(RegExp(r'\\+'), r'\');
 
   /// The checkout of [repo] in [folder]; null when [folder] holds none.
   Directory? checkoutOf(Directory folder, OceanRepo repo) =>

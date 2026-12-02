@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1 - 2026-12-02
+
+### Changed
+
+- Take gg_lang 0.9
+
 ## 0.3.0 - 2026-12-02
 
 ### Added

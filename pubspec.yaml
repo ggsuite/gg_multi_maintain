@@ -1,6 +1,6 @@
 name: gg_multi_maintain
 description: "Runs maintenance tasks like SDK, DNA and dependency upgrades in all ocean repos in parallel and publishes every changed repo."
-version: 0.3.0
+version: 0.3.1
 repository: https://github.com/ggsuite/gg_multi_maintain.git
 
 environment:
@@ -12,7 +12,7 @@ dependencies:
   args: ^2.7.0
   gg_args: ^3.2.0
   gg_console_colors: ^2.5.0
-  gg_lang: ^0.8.3
+  gg_lang: ^0.9.0
   gg_local_package_dependencies: ^4.2.3
   gg_log: ^1.2.0
   gg_multi_core: ^4.20.2

@@ -1,10 +1,20 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 - 2026-12-02
+
+### Added
+
+- Name the repos whose pull requests need a manual merge before a run, and
+report each such pull request in its own line and in
+`.gg/maintain_logs/manual_merges.txt` as soon as it is open
 
 ### Changed
 
 - Upgrade the SDK and the DNA and run migrate_doc_structure.dart
+
+### Fixed
+
+- Find the checkouts of repos with a local Windows path as remote
 
 ## 0.2.3 - 2026-11-27
 

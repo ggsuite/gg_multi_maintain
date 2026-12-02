@@ -11,11 +11,13 @@ import 'package:gg_log/gg_log.dart';
 import 'package:path/path.dart' as path;
 
 import '../maintain_options.dart';
+import 'auto_merge_check.dart';
 import 'dag_scheduler.dart';
 import 'dependency_order.dart';
 import 'lane_log.dart';
 import 'maintain_report.dart';
 import 'maintain_state.dart';
+import 'manual_merge_watch.dart';
 import 'ocean_repo.dart';
 import 'repo_host.dart';
 import 'repo_maintainer.dart';
@@ -44,6 +46,11 @@ typedef RepoHostFactory = RepoHost Function({required bool dryRun});
 /// run nobody watched — and the logs of the failed repos. The developer
 /// fixes them in the ticket and calls [resume], which maintains what is not
 /// done yet.
+///
+/// A pull request that cannot merge on its own makes gg wait until someone
+/// merges it by hand. [AutoMergeCheck] names these repos before the run, and
+/// [ManualMergeWatch] reports each such pull request as soon as it is open —
+/// in the console and in [manualMergesFile].
 class Maintainer {
   /// Constructor
   Maintainer({
@@ -51,7 +58,9 @@ class Maintainer {
     DependencyOrder? order,
     RepoMaintainerFactory? repoMaintainer,
     RepoHostFactory? host,
+    AutoMergeCheck? autoMergeCheck,
   }) : _order = order ?? DependencyOrder(),
+       _autoMergeCheck = autoMergeCheck ?? const AutoMergeCheck(),
        _repoMaintainer =
            repoMaintainer ?? ((options) => RepoMaintainer(options: options)),
        _host = host ?? _defaultHost;
@@ -132,11 +141,19 @@ class Maintainer {
   /// The file in the run folder that reports a run with problems.
   static const reportFile = 'report.txt';
 
+  /// The file in [logFolder] that lists the pull requests waiting for a
+  /// manual merge, one `<repo> <url>` per line.
+  static const manualMergesFile = 'manual_merges.txt';
+
+  /// How many repos [AutoMergeCheck] reads at the same time.
+  static const checksAtATime = 8;
+
   // ...........................................................................
   final RepoSelection _selection;
   final DependencyOrder _order;
   final RepoMaintainerFactory _repoMaintainer;
   final RepoHostFactory _host;
+  final AutoMergeCheck _autoMergeCheck;
 
   // ...........................................................................
   static RepoHost _defaultHost({required bool dryRun}) =>
@@ -177,6 +194,8 @@ class Maintainer {
     final todo = state.todo;
     _logPlan(todo, options, folder, ggLog, resume: resume);
     if (todo.isNotEmpty) {
+      // A dry run merges nothing, so nothing can wait for a merge.
+      if (!options.dryRun) await _logManualMerges(todo, ggLog);
       await _runAll(state, todo, folder, host, ggLog, resume: resume);
     }
 
@@ -226,6 +245,11 @@ class Maintainer {
     final keys = repos.keys.toSet();
     final checkouts = host.checkoutsOf(folder, todo);
     final maintainer = _repoMaintainer(options);
+    final manualMerges = File(
+      path.join(folder.path, logFolder, manualMergesFile),
+    );
+    // A run that continues knows the pull requests it reported before.
+    final reported = ManualMergeWatch.reportedIn(manualMerges);
 
     void finish(RepoResult result) {
       state.results[result.repo.key] = result;
@@ -244,7 +268,17 @@ class Maintainer {
           path.join(folder.path, logFolder, repo.org, '${repo.name}.log'),
         )..parent.createSync(recursive: true);
         if (logFile.existsSync()) logFile.deleteSync();
-        final laneLog = LaneLog(prefix: key, ggLog: ggLog, file: logFile).call;
+        final lane = LaneLog(prefix: key, ggLog: ggLog, file: logFile).call;
+        final watch = ManualMergeWatch(
+          repo: key,
+          ggLog: ggLog,
+          file: manualMerges,
+          reported: reported,
+        );
+        void laneLog(String message) {
+          lane(message);
+          watch(message);
+        }
 
         final dir = checkouts[key];
         final result =
@@ -335,6 +369,37 @@ class Maintainer {
       ),
     );
     ggLog(darkGray('Working folder: ${folder.path}'));
+  }
+
+  // ...........................................................................
+  /// Names the repos whose pull requests will wait for a manual merge.
+  Future<void> _logManualMerges(List<OceanRepo> todo, GgLog ggLog) async {
+    // A few at a time: GitHub answers too many parallel requests with errors.
+    final reasons = List<String?>.filled(todo.length, null);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < todo.length) {
+        final i = next++;
+        reasons[i] = await _autoMergeCheck.reasonFor(todo[i]);
+      }
+    }
+
+    await Future.wait(List.generate(checksAtATime, (_) => worker()));
+    final manual = {
+      for (var i = 0; i < todo.length; i++)
+        if (reasons[i] != null) todo[i].key: reasons[i]!,
+    };
+    if (manual.isEmpty) return;
+    final repos = manual.length == 1 ? '1 repo' : '${manual.length} repos';
+    ggLog(
+      yellow(
+        '$repos cannot merge on their own; merge their pull requests by '
+        'hand once they appear:',
+      ),
+    );
+    for (final MapEntry(key: repo, value: reason) in manual.entries) {
+      ggLog(yellow('  $repo — $reason'));
+    }
   }
 
   // ...........................................................................

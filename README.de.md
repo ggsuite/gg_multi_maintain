@@ -156,6 +156,25 @@ Rechner eines Entwicklers und nicht auf GitHub:
 - Haben sich nur Lock-Dateien oder gg-Zustand in `.gg/` geändert, gilt
   das Repo als unverändert und wird nicht gemerged.
 
+## Pull Requests, die von Hand gemergt werden müssen
+
+Ein geändertes Repo wird über einen Pull Request mit Auto-Merge gemergt.
+GitHub bietet Auto-Merge nur an, wenn das Repo es erlaubt und sein
+main-Branch Branch-Regeln oder einen Branch-Schutz hat; ohne sie lässt gg
+den Pull Request offen und wartet, bis jemand ihn mergt. Damit niemand auf
+einen Lauf wartet, der nur auf einen Klick wartet:
+
+- vor dem Lauf nennt gg jedes GitHub-Repo, dessen Pull Request von Hand
+  gemergt werden muss, und warum
+- während des Laufs meldet gg jeden solchen Pull Request, sobald er offen
+  ist, in einer eigenen Zeile: `Merge manually: <url> (<org>/<repo>)`, und
+  hängt ihn an `<ticket>/.gg/maintain_logs/manual_merges.txt` an
+
+Merge den Pull Request, sobald seine Checks grün sind; der Lauf geht von
+selbst weiter. Azure DevOps schließt einen Pull Request selbst ab, seine
+Repos werden deshalb nicht geprüft. Ein Probelauf mergt nichts und prüft
+nichts.
+
 ## So funktioniert es
 
 Ein Lauf legt mit `gg do create ticket` das Ticket

@@ -109,6 +109,18 @@ void main() {
       expect(host.checkoutOf(folder, OceanRepo.example())!.path, dir.path);
     });
 
+    test('finds a checkout whose remote is a Windows path', () {
+      // .git/config doubles the backslashes of the path.
+      const remote = r'C:\work\remotes\gg_json.git';
+      final folder = Directory(path.join(fixture.root.path, 'ticket'));
+      final dir = Directory(path.join(folder.path, 'gg_json'))
+        ..createSync(recursive: true);
+      GitFixture.git(dir, ['init', '-q']);
+      GitFixture.git(dir, ['remote', 'add', 'origin', remote]);
+      final repo = OceanRepo.example(url: remote);
+      expect(host.checkoutOf(folder, repo)!.path, dir.path);
+    });
+
     test('restore drops what is not committed', () async {
       final a = repoOf('ggsuite', 'gg_a');
       final folder = await open([a]);

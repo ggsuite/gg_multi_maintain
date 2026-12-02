@@ -8,11 +8,13 @@
 /// repos in parallel and merges every changed repo into main.
 library;
 
+export 'src/backend/auto_merge_check.dart';
 export 'src/backend/dag_scheduler.dart';
 export 'src/backend/dependency_order.dart';
 export 'src/backend/lane_log.dart';
 export 'src/backend/maintain_report.dart';
 export 'src/backend/maintain_state.dart';
+export 'src/backend/manual_merge_watch.dart';
 export 'src/backend/maintainer.dart';
 export 'src/backend/ocean_repo.dart';
 export 'src/backend/repo_host.dart';

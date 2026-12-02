@@ -152,6 +152,24 @@ machine and not on GitHub:
 - Only lock files or gg's state in `.gg/` changed? Then the repo counts as
   unchanged and is not merged.
 
+## Pull requests that need a manual merge
+
+A changed repo is merged through a pull request with auto-merge. GitHub only
+offers auto-merge when the repo allows it and its main branch has branch
+rules or a branch protection; without them gg leaves the pull request open
+and waits until someone merges it. So that nobody waits for a run that only
+waits for a click:
+
+- before the run, gg names every GitHub repo whose pull request will need a
+  manual merge, and why
+- during the run, gg reports each such pull request as soon as it is open,
+  in its own line: `Merge manually: <url> (<org>/<repo>)`, and appends it
+  to `<ticket>/.gg/maintain_logs/manual_merges.txt`
+
+Merge the pull request once its checks pass; the run goes on by itself.
+Azure DevOps completes a pull request on its own, so its repos are not
+checked. A dry run merges nothing and checks nothing.
+
 ## How it works
 
 A run creates the ticket `<workspace>/maintain_<run id>` with

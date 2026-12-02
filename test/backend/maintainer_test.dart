@@ -19,10 +19,14 @@ class _ScriptedMaintainer extends RepoMaintainer {
     required super.options,
     required this.outcomes,
     required this.started,
+    this.output = const {},
   });
 
   final Map<String, RepoOutcome> outcomes;
   final List<String> started;
+
+  /// More lines a repo logs, like the merge step of gg.
+  final Map<String, String> output;
 
   @override
   Future<RepoResult> maintain({
@@ -35,6 +39,7 @@ class _ScriptedMaintainer extends RepoMaintainer {
   }) async {
     started.add('${repo.key}${resume ? ' (resumed)' : ''}');
     ggLog('working on ${repo.name} from ${base.substring(0, 7)}');
+    if (output[repo.key] != null) ggLog(output[repo.key]!);
     final outcome = outcomes[repo.key] ?? RepoOutcome.unchanged;
     final failed = outcome == RepoOutcome.failed;
     return RepoResult(
@@ -45,6 +50,21 @@ class _ScriptedMaintainer extends RepoMaintainer {
       checkoutPath: failed ? dir.path : null,
       logPath: logPath,
     );
+  }
+}
+
+// #############################################################################
+/// Answers from [reasons] which repo needs a manual merge.
+class _FakeCheck extends AutoMergeCheck {
+  _FakeCheck(this.reasons);
+
+  final Map<String, String> reasons;
+  final checked = <String>[];
+
+  @override
+  Future<String?> reasonFor(OceanRepo repo) async {
+    checked.add(repo.key);
+    return reasons[repo.key];
   }
 }
 
@@ -108,6 +128,8 @@ void main() {
     late Map<String, RepoOutcome> outcomes;
     late Directory runs;
     late Set<String> notAdded;
+    late Map<String, String> output;
+    late _FakeCheck check;
 
     setUp(() {
       fixture = GitFixture();
@@ -116,6 +138,8 @@ void main() {
       calls = [];
       outcomes = {};
       notAdded = {};
+      output = {};
+      check = _FakeCheck({});
       runs = Directory(path.join(fixture.root.path, 'runs'));
       fixture.oceanRepo(
         'ggsuite',
@@ -146,7 +170,9 @@ void main() {
         options: options,
         outcomes: outcomes,
         started: started,
+        output: output,
       ),
+      autoMergeCheck: check,
       host: ({required dryRun}) {
         calls.add('host${dryRun ? ' (dry run)' : ''}');
         return _RecordingHost(root: runs, calls: calls, notAdded: notAdded);
@@ -311,6 +337,67 @@ void main() {
           ),
         ),
       );
+    });
+
+    test('names the pull requests that need a manual merge', () async {
+      const url = 'https://github.com/ggsuite/base/pull/7';
+      check = _FakeCheck({'ggsuite/base': 'no branch rules on main'});
+      outcomes['ggsuite/base'] = RepoOutcome.merged;
+      outcomes['ggsuite/app'] = RepoOutcome.failed;
+      output['ggsuite/base'] =
+          'Auto-merge is not available: no rules\nPull request: $url';
+      await run();
+      expect(check.checked, unorderedEquals(['ggsuite/base', 'ggsuite/app']));
+      final plan = log.indexWhere((l) => l.contains('cannot merge'));
+      expect(log[plan], contains('1 repo cannot merge on their own'));
+      expect(
+        log[plan + 1],
+        contains('  ggsuite/base — no branch rules on main'),
+      );
+      expect(log, contains(contains('Merge manually: $url (ggsuite/base)')));
+      final file = File(
+        path.join(
+          runFolder().path,
+          Maintainer.logFolder,
+          Maintainer.manualMergesFile,
+        ),
+      );
+      expect(file.readAsStringSync(), 'ggsuite/base $url\n');
+    });
+
+    test('does not repeat a pull request when continuing', () async {
+      const url = 'https://github.com/ggsuite/app/pull/3';
+      outcomes['ggsuite/base'] = RepoOutcome.merged;
+      outcomes['ggsuite/app'] = RepoOutcome.failed;
+      output['ggsuite/app'] = 'Please open and merge $url';
+      await run();
+      log.clear();
+      await resume();
+      expect(log, isNot(contains(contains('Merge manually'))));
+      final file = File(
+        path.join(
+          runFolder().path,
+          Maintainer.logFolder,
+          Maintainer.manualMergesFile,
+        ),
+      );
+      expect(file.readAsStringSync(), 'ggsuite/app $url\n');
+    });
+
+    test('counts every repo that needs a manual merge', () async {
+      check = _FakeCheck({
+        'ggsuite/base': 'no branch rules on main',
+        'ggsuite/app': 'auto-merge is off in the repo settings',
+      });
+      await run();
+      expect(log, contains(contains('2 repos cannot merge on their own')));
+    });
+
+    test('checks nothing in a dry run', () async {
+      check = _FakeCheck({'ggsuite/base': 'no branch rules on main'});
+      await run(options: MaintainOptions.example(dryRun: true));
+      expect(check.checked, isEmpty);
+      expect(log, isNot(contains(contains('cannot merge'))));
     });
 
     test('says when it only tries and keeps no state', () async {

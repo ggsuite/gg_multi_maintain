@@ -64,6 +64,42 @@ void main() {
       expect(a.file, file);
     });
 
+    test('takes only the link of a pull request', () {
+      final watch = ManualMergeWatch.example(lines: lines);
+      watch('Pull request: $url');
+      watch(
+        'Auto-merge is not available: see the pull request docs at '
+        'https://docs.github.com/merging',
+      );
+      expect(lines, [asked('ggsuite/gg_json')]);
+    });
+
+    test('takes the link of an Azure DevOps pull request', () {
+      const azure = 'https://dev.azure.com/o/p/_git/r/pullrequest/12';
+      final watch = ManualMergeWatch.example(lines: lines);
+      watch('Please open and merge $azure');
+      expect(lines, [yellow('Merge manually: $azure (ggsuite/gg_json)')]);
+    });
+
+    test('does not report again what was reported before', () {
+      final watch = ManualMergeWatch(
+        repo: 'org/a',
+        ggLog: lines.add,
+        reported: {'org/a $url'},
+      );
+      watch('Please open and merge $url');
+      expect(lines, isEmpty);
+    });
+
+    test('reads what a file reported before', () {
+      final dir = Directory.systemTemp.createTempSync('manual_merge_test');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final file = File(path.join(dir.path, 'manual_merges.txt'));
+      expect(ManualMergeWatch.reportedIn(file), isEmpty);
+      file.writeAsStringSync('org/a $url\n\norg/b $url\n');
+      expect(ManualMergeWatch.reportedIn(file), {'org/a $url', 'org/b $url'});
+    });
+
     test('example logs nowhere without lines', () {
       expect(
         () => ManualMergeWatch.example()('Please open and merge $url'),

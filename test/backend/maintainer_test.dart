@@ -365,6 +365,25 @@ void main() {
       expect(file.readAsStringSync(), 'ggsuite/base $url\n');
     });
 
+    test('does not repeat a pull request when continuing', () async {
+      const url = 'https://github.com/ggsuite/app/pull/3';
+      outcomes['ggsuite/base'] = RepoOutcome.merged;
+      outcomes['ggsuite/app'] = RepoOutcome.failed;
+      output['ggsuite/app'] = 'Please open and merge $url';
+      await run();
+      log.clear();
+      await resume();
+      expect(log, isNot(contains(contains('Merge manually'))));
+      final file = File(
+        path.join(
+          runFolder().path,
+          Maintainer.logFolder,
+          Maintainer.manualMergesFile,
+        ),
+      );
+      expect(file.readAsStringSync(), 'ggsuite/app $url\n');
+    });
+
     test('counts every repo that needs a manual merge', () async {
       check = _FakeCheck({
         'ggsuite/base': 'no branch rules on main',

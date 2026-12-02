@@ -145,6 +145,9 @@ class Maintainer {
   /// manual merge, one `<repo> <url>` per line.
   static const manualMergesFile = 'manual_merges.txt';
 
+  /// How many repos [AutoMergeCheck] reads at the same time.
+  static const checksAtATime = 8;
+
   // ...........................................................................
   final RepoSelection _selection;
   final DependencyOrder _order;
@@ -190,9 +193,9 @@ class Maintainer {
     final options = state.options;
     final todo = state.todo;
     _logPlan(todo, options, folder, ggLog, resume: resume);
-    // A dry run merges nothing, so nothing can wait for a merge.
-    if (todo.isNotEmpty && !options.dryRun) await _logManualMerges(todo, ggLog);
     if (todo.isNotEmpty) {
+      // A dry run merges nothing, so nothing can wait for a merge.
+      if (!options.dryRun) await _logManualMerges(todo, ggLog);
       await _runAll(state, todo, folder, host, ggLog, resume: resume);
     }
 
@@ -242,6 +245,11 @@ class Maintainer {
     final keys = repos.keys.toSet();
     final checkouts = host.checkoutsOf(folder, todo);
     final maintainer = _repoMaintainer(options);
+    final manualMerges = File(
+      path.join(folder.path, logFolder, manualMergesFile),
+    );
+    // A run that continues knows the pull requests it reported before.
+    final reported = ManualMergeWatch.reportedIn(manualMerges);
 
     void finish(RepoResult result) {
       state.results[result.repo.key] = result;
@@ -264,7 +272,8 @@ class Maintainer {
         final watch = ManualMergeWatch(
           repo: key,
           ggLog: ggLog,
-          file: File(path.join(folder.path, logFolder, manualMergesFile)),
+          file: manualMerges,
+          reported: reported,
         );
         void laneLog(String message) {
           lane(message);
@@ -365,7 +374,17 @@ class Maintainer {
   // ...........................................................................
   /// Names the repos whose pull requests will wait for a manual merge.
   Future<void> _logManualMerges(List<OceanRepo> todo, GgLog ggLog) async {
-    final reasons = await Future.wait(todo.map(_autoMergeCheck.reasonFor));
+    // A few at a time: GitHub answers too many parallel requests with errors.
+    final reasons = List<String?>.filled(todo.length, null);
+    var next = 0;
+    Future<void> worker() async {
+      while (next < todo.length) {
+        final i = next++;
+        reasons[i] = await _autoMergeCheck.reasonFor(todo[i]);
+      }
+    }
+
+    await Future.wait(List.generate(checksAtATime, (_) => worker()));
     final manual = {
       for (var i = 0; i < todo.length; i++)
         if (reasons[i] != null) todo[i].key: reasons[i]!,

@@ -16,9 +16,20 @@ import 'package:gg_log/gg_log.dart';
 /// not available, or asks to merge, it reports the pull request in its own
 /// line through [ggLog] — outside the gray lane of the repo, where it would
 /// be buried — and appends it to [file], one `<repo> <url>` per line.
+///
+/// It reads gg's log texts, so a change of their wording in gg_merge has to
+/// be followed here; the tests name the texts it relies on.
 class ManualMergeWatch {
   /// Constructor
-  ManualMergeWatch({required this.repo, required this.ggLog, this.file});
+  ///
+  /// [reported] holds the `<repo> <url>` lines reported already, e.g. by an
+  /// earlier run of the same ticket; they are not reported again.
+  ManualMergeWatch({
+    required this.repo,
+    required this.ggLog,
+    this.file,
+    Set<String>? reported,
+  }) : _reported = reported ?? {};
 
   /// A watch that keeps its lines in [lines].
   factory ManualMergeWatch.example({String? repo, List<String>? lines}) =>
@@ -38,16 +49,20 @@ class ManualMergeWatch {
   final File? file;
 
   // ...........................................................................
+  /// The `<repo> <url>` lines [file] holds, to pass on as `reported`.
+  static Set<String> reportedIn(File file) => file.existsSync()
+      ? file.readAsLinesSync().where((l) => l.trim().isNotEmpty).toSet()
+      : {};
+
+  // ...........................................................................
   /// Reads [message], line by line.
   void call(String message) {
     for (final raw in message.split('\n')) {
       final line = raw.replaceAll(_escape, '');
-      if (_names.hasMatch(line)) {
-        _url = _link.firstMatch(line)?.group(0) ?? _url;
-      }
+      _url = _pullRequest.firstMatch(line)?.group(0) ?? _url;
       if (_asks.hasMatch(line)) _manual = true;
       final url = _url;
-      if (_manual && url != null && _reported.add(url)) {
+      if (_manual && url != null && _reported.add('$repo $url')) {
         ggLog(yellow('Merge manually: $url ($repo)'));
         file?.writeAsStringSync('$repo $url\n', mode: FileMode.append);
       }
@@ -57,14 +72,16 @@ class ManualMergeWatch {
   // ...........................................................................
   String? _url;
   bool _manual = false;
-  final _reported = <String>{};
+  final Set<String> _reported;
 
   static final _escape = RegExp(r'\x1B\[[0-9;]*[A-Za-z]');
-  static final _names = RegExp(
-    r'pull request|open and merge',
+
+  /// The web page of a pull request on GitHub or Azure DevOps.
+  static final _pullRequest = RegExp(
+    r'https?://\S+/(pull/\d+|pullrequest/\d+)',
     caseSensitive: false,
   );
-  static final _link = RegExp(r'https?://\S+');
+
   static final _asks = RegExp(
     r'Auto-merge is not available|Please open and merge',
   );

@@ -6,6 +6,7 @@
 
 import 'dart:io';
 
+import 'package:gg_merge/gg_merge.dart' show ManualMerge, OnManualMerge;
 import 'package:gg_multi_maintain/gg_multi_maintain.dart';
 import 'package:path/path.dart' as path;
 import 'package:test/test.dart';
@@ -77,6 +78,7 @@ void main() {
             required ggLog,
             required message,
             required resume,
+            required onManualMerge,
           }) async => log.add('merge: $message${resume ? ', resumed' : ''}'),
     );
 
@@ -86,6 +88,7 @@ void main() {
       String? base,
       String? logPath,
       bool resume = false,
+      OnManualMerge? onManualMerge,
     }) => m.maintain(
       repo: repo,
       dir: repo.directory,
@@ -93,6 +96,7 @@ void main() {
       ggLog: log.add,
       logPath: logPath,
       resume: resume,
+      onManualMerge: onManualMerge,
     );
 
     group('maintain', () {
@@ -340,11 +344,42 @@ void main() {
             required ggLog,
             required message,
             required resume,
+            required onManualMerge,
           }) async => throw Exception('refused'),
         );
         final result = await maintain(m, repoOf('gg_a'));
         expect(result.outcome, RepoOutcome.failed);
         expect(result.step, 'merge');
+      });
+
+      group('hands the merge', () {
+        const merge = (url: 'https://github.com/o/r/pull/1', reason: 'no');
+        final m = maintainer(
+          task: touchPubspec,
+          merge: ({
+            required directory,
+            required ggLog,
+            required message,
+            required resume,
+            required onManualMerge,
+          }) async => onManualMerge(merge),
+        );
+
+        test('the callback for pull requests to merge by hand', () async {
+          final merges = <ManualMerge>[];
+          final result = await maintain(
+            m,
+            repoOf('gg_a'),
+            onManualMerge: merges.add,
+          );
+          expect(result.outcome, RepoOutcome.merged, reason: result.detail);
+          expect(merges, [merge]);
+        });
+
+        test('a callback that does nothing without one', () async {
+          final result = await maintain(m, repoOf('gg_a'));
+          expect(result.outcome, RepoOutcome.merged, reason: result.detail);
+        });
       });
     });
 

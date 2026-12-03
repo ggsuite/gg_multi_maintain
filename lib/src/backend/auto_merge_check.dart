@@ -18,8 +18,10 @@ import 'shell.dart';
 /// allows it and squash merges, and when its main branch has a rule a pull
 /// request waits for — a required check or review, or a branch protection.
 /// Without that gg leaves the pull request open and waits until someone
-/// merges it by hand. Azure DevOps completes a pull request on its own, so
-/// only GitHub repos are checked. What cannot be read is not claimed.
+/// merges it by hand. Azure DevOps completes a pull request on its own
+/// unless a policy rejects the auto-complete, which the run reports as it
+/// happens, so only GitHub repos are checked. What cannot be read is not
+/// claimed.
 class AutoMergeCheck {
   /// Constructor
   const AutoMergeCheck({this._shell = const Shell()});

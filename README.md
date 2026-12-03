@@ -162,13 +162,17 @@ waits for a click:
 
 - before the run, gg names every GitHub repo whose pull request will need a
   manual merge, and why
-- during the run, gg reports each such pull request as soon as it is open,
-  in its own line: `Merge manually: <url> (<org>/<repo>)`, and appends it
-  to `<ticket>/.gg/maintain_logs/manual_merges.txt`
+- during the run, gg reports each pull request whose auto-merge or
+  auto-complete the provider rejected, as soon as it is open, in its own
+  line: `Merge manually: <url> (<org>/<repo>)`, and appends it to
+  `<ticket>/.gg/maintain_logs/manual_merges.txt`. When the provider names
+  no url, the line reads `Merge manually: the pull request of
+  <org>/<repo> (<reason>)` and nothing is appended
 
 Merge the pull request once its checks pass; the run goes on by itself.
-Azure DevOps completes a pull request on its own, so its repos are not
-checked. A dry run merges nothing and checks nothing.
+Azure DevOps repos are not checked before the run: their pull requests
+complete on their own unless a policy rejects the auto-complete, which the
+run reports like the rest. A dry run merges nothing and checks nothing.
 
 ## How it works
 

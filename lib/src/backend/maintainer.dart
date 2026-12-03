@@ -268,17 +268,13 @@ class Maintainer {
           path.join(folder.path, logFolder, repo.org, '${repo.name}.log'),
         )..parent.createSync(recursive: true);
         if (logFile.existsSync()) logFile.deleteSync();
-        final lane = LaneLog(prefix: key, ggLog: ggLog, file: logFile).call;
+        final laneLog = LaneLog(prefix: key, ggLog: ggLog, file: logFile).call;
         final watch = ManualMergeWatch(
           repo: key,
           ggLog: ggLog,
           file: manualMerges,
           reported: reported,
         );
-        void laneLog(String message) {
-          lane(message);
-          watch(message);
-        }
 
         final dir = checkouts[key];
         final result =
@@ -290,6 +286,7 @@ class Maintainer {
               ggLog: laneLog,
               logPath: logFile.path,
               resume: resume,
+              onManualMerge: watch.call,
             );
         if (result.outcome != RepoOutcome.failed && logFile.existsSync()) {
           logFile.deleteSync();

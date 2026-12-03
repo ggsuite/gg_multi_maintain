@@ -14,71 +14,45 @@ import 'package:test/test.dart';
 void main() {
   group('ManualMergeWatch', () {
     const url = 'https://github.com/ggdna/dna_plan/pull/25';
+    const reason = 'auto-merge is not available: no rules';
     late List<String> lines;
     setUp(() => lines = []);
 
     String asked(String repo) => yellow('Merge manually: $url ($repo)');
 
-    test('reports the pull request once auto-merge is not available', () {
-      final watch = ManualMergeWatch.example(lines: lines);
-      watch('✓ Reusing existing pull request: ${blue(url)}');
-      expect(lines, isEmpty);
-      watch(
-        'Auto-merge is not available: GraphQL: Protected branch rules not '
-        'configured for this branch\n'
-        'Merge the pull request manually once its checks pass.',
-      );
-      watch('Pull request: $url');
-      expect(lines, [asked('ggsuite/gg_json')]);
-    });
-
-    test('reports a pull request gg asks to merge', () {
+    test('reports a pull request in its own line', () {
       final watch = ManualMergeWatch.example(repo: 'org/repo', lines: lines);
-      watch('Please open and merge $url');
+      watch((url: url, reason: reason));
       expect(lines, [asked('org/repo')]);
     });
 
-    test('stays quiet while auto-merge works', () {
+    test('reports each pull request once', () {
       final watch = ManualMergeWatch.example(lines: lines);
-      watch('Created pull request: $url\nPull request: $url\n✓ merged.');
-      expect(lines, isEmpty);
-    });
-
-    test('waits for the link when gg names it later', () {
-      final watch = ManualMergeWatch.example(lines: lines);
-      watch('Auto-merge is not available: no rules');
-      expect(lines, isEmpty);
-      watch('Pull request: $url');
+      watch((url: url, reason: reason));
+      watch((url: url, reason: 'the pull request has no auto-merge'));
       expect(lines, [asked('ggsuite/gg_json')]);
     });
 
-    test('appends every pull request to the file', () {
+    test('names the repo and the reason when the url is unknown', () {
+      final watch = ManualMergeWatch.example(lines: lines);
+      watch((url: null, reason: reason));
+      watch((url: null, reason: reason));
+      expect(lines, [
+        yellow('Merge manually: the pull request of ggsuite/gg_json ($reason)'),
+      ]);
+    });
+
+    test('appends every pull request with url to the file', () {
       final dir = Directory.systemTemp.createTempSync('manual_merge_test');
       addTearDown(() => dir.deleteSync(recursive: true));
       final file = File(path.join(dir.path, 'manual_merges.txt'));
       final a = ManualMergeWatch(repo: 'org/a', ggLog: lines.add, file: file);
       final b = ManualMergeWatch(repo: 'org/b', ggLog: lines.add, file: file);
-      a('Please open and merge $url');
-      b('Please open and merge ${url}0');
+      a((url: url, reason: reason));
+      b((url: '${url}0', reason: reason));
+      b((url: null, reason: reason));
       expect(file.readAsStringSync(), 'org/a $url\norg/b ${url}0\n');
       expect(a.file, file);
-    });
-
-    test('takes only the link of a pull request', () {
-      final watch = ManualMergeWatch.example(lines: lines);
-      watch('Pull request: $url');
-      watch(
-        'Auto-merge is not available: see the pull request docs at '
-        'https://docs.github.com/merging',
-      );
-      expect(lines, [asked('ggsuite/gg_json')]);
-    });
-
-    test('takes the link of an Azure DevOps pull request', () {
-      const azure = 'https://dev.azure.com/o/p/_git/r/pullrequest/12';
-      final watch = ManualMergeWatch.example(lines: lines);
-      watch('Please open and merge $azure');
-      expect(lines, [yellow('Merge manually: $azure (ggsuite/gg_json)')]);
     });
 
     test('does not report again what was reported before', () {
@@ -87,7 +61,7 @@ void main() {
         ggLog: lines.add,
         reported: {'org/a $url'},
       );
-      watch('Please open and merge $url');
+      watch((url: url, reason: reason));
       expect(lines, isEmpty);
     });
 
@@ -102,7 +76,7 @@ void main() {
 
     test('example logs nowhere without lines', () {
       expect(
-        () => ManualMergeWatch.example()('Please open and merge $url'),
+        () => ManualMergeWatch.example()((url: url, reason: reason)),
         returnsNormally,
       );
     });

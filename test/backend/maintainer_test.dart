@@ -6,6 +6,7 @@
 
 import 'dart:io';
 
+import 'package:gg_merge/gg_merge.dart' show OnManualMerge;
 import 'package:gg_multi_maintain/gg_multi_maintain.dart';
 import 'package:path/path.dart' as path;
 import 'package:test/test.dart';
@@ -19,14 +20,15 @@ class _ScriptedMaintainer extends RepoMaintainer {
     required super.options,
     required this.outcomes,
     required this.started,
-    this.output = const {},
+    this.manualMerges = const {},
   });
 
   final Map<String, RepoOutcome> outcomes;
   final List<String> started;
 
-  /// More lines a repo logs, like the merge step of gg.
-  final Map<String, String> output;
+  /// The url of the pull request a repo merges by hand, like gg_merge
+  /// reports it.
+  final Map<String, String> manualMerges;
 
   @override
   Future<RepoResult> maintain({
@@ -36,10 +38,12 @@ class _ScriptedMaintainer extends RepoMaintainer {
     required void Function(String) ggLog,
     String? logPath,
     bool resume = false,
+    OnManualMerge? onManualMerge,
   }) async {
     started.add('${repo.key}${resume ? ' (resumed)' : ''}');
     ggLog('working on ${repo.name} from ${base.substring(0, 7)}');
-    if (output[repo.key] != null) ggLog(output[repo.key]!);
+    final url = manualMerges[repo.key];
+    if (url != null) onManualMerge?.call((url: url, reason: 'no rules'));
     final outcome = outcomes[repo.key] ?? RepoOutcome.unchanged;
     final failed = outcome == RepoOutcome.failed;
     return RepoResult(
@@ -128,7 +132,7 @@ void main() {
     late Map<String, RepoOutcome> outcomes;
     late Directory runs;
     late Set<String> notAdded;
-    late Map<String, String> output;
+    late Map<String, String> manualMerges;
     late _FakeCheck check;
 
     setUp(() {
@@ -138,7 +142,7 @@ void main() {
       calls = [];
       outcomes = {};
       notAdded = {};
-      output = {};
+      manualMerges = {};
       check = _FakeCheck({});
       runs = Directory(path.join(fixture.root.path, 'runs'));
       fixture.oceanRepo(
@@ -170,7 +174,7 @@ void main() {
         options: options,
         outcomes: outcomes,
         started: started,
-        output: output,
+        manualMerges: manualMerges,
       ),
       autoMergeCheck: check,
       host: ({required dryRun}) {
@@ -344,8 +348,7 @@ void main() {
       check = _FakeCheck({'ggsuite/base': 'no branch rules on main'});
       outcomes['ggsuite/base'] = RepoOutcome.merged;
       outcomes['ggsuite/app'] = RepoOutcome.failed;
-      output['ggsuite/base'] =
-          'Auto-merge is not available: no rules\nPull request: $url';
+      manualMerges['ggsuite/base'] = url;
       await run();
       expect(check.checked, unorderedEquals(['ggsuite/base', 'ggsuite/app']));
       final plan = log.indexWhere((l) => l.contains('cannot merge'));
@@ -369,7 +372,7 @@ void main() {
       const url = 'https://github.com/ggsuite/app/pull/3';
       outcomes['ggsuite/base'] = RepoOutcome.merged;
       outcomes['ggsuite/app'] = RepoOutcome.failed;
-      output['ggsuite/app'] = 'Please open and merge $url';
+      manualMerges['ggsuite/app'] = url;
       await run();
       log.clear();
       await resume();

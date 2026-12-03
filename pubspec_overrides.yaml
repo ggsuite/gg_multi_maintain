@@ -8,3 +8,7 @@ dependency_overrides:
     path: ../gg_multi_core
   gg_merge:
     path: ../gg_merge
+  gg_one_merge:
+    path: ../gg_one_merge
+  gg_one_do_publish:
+    path: ../gg_one_do_publish

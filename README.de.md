@@ -166,14 +166,18 @@ einen Lauf wartet, der nur auf einen Klick wartet:
 
 - vor dem Lauf nennt gg jedes GitHub-Repo, dessen Pull Request von Hand
   gemergt werden muss, und warum
-- während des Laufs meldet gg jeden solchen Pull Request, sobald er offen
-  ist, in einer eigenen Zeile: `Merge manually: <url> (<org>/<repo>)`, und
-  hängt ihn an `<ticket>/.gg/maintain_logs/manual_merges.txt` an
+- während des Laufs meldet gg jeden Pull Request, dessen Auto-Merge oder
+  Auto-Complete der Anbieter abgelehnt hat, sobald er offen ist, in einer
+  eigenen Zeile: `Merge manually: <url> (<org>/<repo>)`, und hängt ihn an
+  `<ticket>/.gg/maintain_logs/manual_merges.txt` an. Nennt der Anbieter
+  keine URL, lautet die Zeile `Merge manually: the pull request of
+  <org>/<repo> (<Grund>)`, und in die Datei kommt nichts
 
 Merge den Pull Request, sobald seine Checks grün sind; der Lauf geht von
-selbst weiter. Azure DevOps schließt einen Pull Request selbst ab, seine
-Repos werden deshalb nicht geprüft. Ein Probelauf mergt nichts und prüft
-nichts.
+selbst weiter. Azure-DevOps-Repos werden vor dem Lauf nicht geprüft: Ihre
+Pull Requests schließen sich selbst ab, es sei denn, eine Richtlinie lehnt
+das Auto-Complete ab – das meldet der Lauf wie die übrigen. Ein Probelauf
+mergt nichts und prüft nichts.
 
 ## So funktioniert es
 

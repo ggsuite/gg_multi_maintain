@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Take manual merges from gg_merge instead of the log
+
+ManualMergeWatch gets each pull request through the onManualMerge callback of DoPublish
+No log text of gg is parsed any more; Azure DevOps pull requests without auto-complete are reported too
+RepoHost compares remotes as gg_multi_core reads them, without its own backslash workaround
+ManualMergeWatch.call and MergeStep take the ManualMerge of gg_merge; nothing outside this package uses them, so a patch
+
 ## 0.3.1 - 2026-12-02
 
 ### Changed

@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:gg_lang/gg_lang.dart';
 import 'package:gg_log/gg_log.dart';
+import 'package:gg_merge/gg_merge.dart' show OnManualMerge;
 import 'package:gg_one/gg_one.dart' as gg;
 import 'package:path/path.dart' as path;
 
@@ -36,12 +37,14 @@ typedef CommitStep = Future<void> Function({
 
 /// Merges the committed checkout into the main branch without releasing it,
 /// like `gg one do publish --merge-only`; [resume] continues an unfinished
-/// merge.
+/// merge. [onManualMerge] learns about a pull request that does not merge on
+/// its own.
 typedef MergeStep = Future<void> Function({
   required Directory directory,
   required GgLog ggLog,
   required String message,
   required bool resume,
+  required OnManualMerge onManualMerge,
 });
 
 // #############################################################################
@@ -110,6 +113,7 @@ class RepoMaintainer {
           required ggLog,
           required message,
           required resume,
+          required onManualMerge,
         }) async => ggLog('merge'),
   );
 
@@ -121,7 +125,8 @@ class RepoMaintainer {
   /// Maintains [repo] in its checkout [dir] and reports how it ended.
   ///
   /// [base] is the commit the run started from; [resume] continues a merge
-  /// an earlier run left unfinished.
+  /// an earlier run left unfinished. [onManualMerge] learns about a pull
+  /// request of the merge that does not merge on its own.
   Future<RepoResult> maintain({
     required OceanRepo repo,
     required Directory dir,
@@ -129,6 +134,7 @@ class RepoMaintainer {
     required GgLog ggLog,
     String? logPath,
     bool resume = false,
+    OnManualMerge? onManualMerge,
   }) async {
     var step = 'check the branch';
     RepoResult result(RepoOutcome outcome, String detail, {String? step}) =>
@@ -193,6 +199,7 @@ class RepoMaintainer {
         ggLog: ggLog,
         message: options.message,
         resume: resume,
+        onManualMerge: onManualMerge ?? (_) {},
       );
       return result(RepoOutcome.merged, summary);
     } catch (e) {
@@ -305,7 +312,8 @@ class RepoMaintainer {
     required GgLog ggLog,
     required String message,
     required bool resume,
-  }) => gg.DoPublish(ggLog: ggLog).get(
+    required OnManualMerge onManualMerge,
+  }) => gg.DoPublish(ggLog: ggLog, onManualMerge: onManualMerge).get(
     directory: directory,
     ggLog: ggLog,
     message: message,

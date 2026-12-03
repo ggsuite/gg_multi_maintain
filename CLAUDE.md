@@ -41,9 +41,11 @@ under `gg do`.
 - **No silent wait for a manual merge.** A GitHub pull request without
   auto-merge (repo setting off, no branch rules or protection on main) makes
   `WaitForMerge` wait until someone merges it. `AutoMergeCheck` names these
-  repos before a run (`gh api`, not in a dry run); `ManualMergeWatch` reads
-  each lane and reports the pull request in its own yellow line and in
-  `.gg/maintain_logs/manual_merges.txt`. gg never merges it itself.
+  repos before a run (`gh api`, not in a dry run). gg_merge hands every pull
+  request whose auto-merge or auto-complete was rejected to the
+  `onManualMerge` callback of `DoPublish`; `ManualMergeWatch` reports it in
+  its own yellow line and in `.gg/maintain_logs/manual_merges.txt`. No log
+  text is parsed. gg never merges it itself.
 - **Every repo with a remote takes part**, test projects and private
   packages too; only repos without a remote are skipped.
 - **A task flag or `--run <script>` is required** for a new run.

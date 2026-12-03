@@ -79,12 +79,9 @@ abstract class RepoHost {
   }
 
   /// The identity of [url]; a url gg cannot attribute, like a local path, is
-  /// compared as it is. `.git/config` doubles the backslashes of a Windows
-  /// path, and a path read from there and cloned again doubles them once
-  /// more, so a run of backslashes counts as one.
+  /// compared as it is.
   static String _comparable(String url) =>
-      RepoFolderResolver.urlIdentity(url) ??
-      url.replaceAll(RegExp(r'\\+'), r'\');
+      RepoFolderResolver.urlIdentity(url) ?? url;
 
   /// The checkout of [repo] in [folder]; null when [folder] holds none.
   Directory? checkoutOf(Directory folder, OceanRepo repo) =>

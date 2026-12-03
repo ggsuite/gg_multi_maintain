@@ -15,7 +15,7 @@
   "domain": [
     "maintenance runs over the ocean in a normal ticket maintain_<run id>: gg do upgrade ocean, create ticket, add --no-localize; DAG scheduling, --jobs, --org/--repo filters, --dry-run in temp clones",
     "tasks: --upgrade-sdk, --upgrade-deps [--major], --upgrade-dna (layers, then gg dna upgrade); --nightly = --upgrade-deps --major",
-    "summary per outcome; failed repo blocks its dependents; ticket kept with report.txt on problems, removed when green; --continue [-i <ticket>] from the state in <ticket>/.gg/publish_state.json",
+    "summary per outcome; failed repo blocks its dependents; ticket kept with report.txt on problems, removed when green; --continue [-i <ticket>] from the state in <ticket>/.gg/publish_state.json; repos without auto-merge named before the run (AutoMergeCheck), pull requests to merge by hand reported (ManualMergeWatch, manual_merges.txt)",
   ],
 
   // The repos this one depends on and the repos depending on it.
@@ -24,7 +24,9 @@
     // "<repo-a>": "why / API"
     "uses": {
       "gg_one": "DoUpgradeDeps, DoCommit, DoPublish(mergeOnly) per repo",
-      "gg_multi_core": "WorkspaceUtils: ocean path, ticket detection",
+      "gg_one_do_publish": "DoPublish(onManualMerge): learns about pull requests to merge by hand",
+      "gg_merge": "ManualMerge, OnManualMerge types",
+      "gg_multi_core": "WorkspaceUtils: ocean path, ticket detection; RepoFolderResolver: checkouts by remote",
       "gg_multi_workspace": "UpdateOceanCommand, TicketCommand, AddCommand, RemoveTicketCommand in-process",
       "gg_local_package_dependencies": "dependency order of the ocean repos",
       "gg_lang": "project type of a repo",

@@ -386,7 +386,7 @@ packages:
     source: hosted
     version: "1.2.0"
   gg_merge:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "../gg_merge"
       relative: true
@@ -432,7 +432,7 @@ packages:
     source: hosted
     version: "2.22.0"
   gg_one_do_publish:
-    dependency: "direct overridden"
+    dependency: "direct main"
     description:
       path: "../gg_one_do_publish"
       relative: true

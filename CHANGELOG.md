@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.3 - 2026-12-10
+
+### Changed
+
+- Color the resume hint of a failed run by meaning
+
 ## 0.3.2 - 2026-12-03
 
 ### Added

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.3.3 - 2026-12-10
 
 ### Added
 
@@ -10,8 +10,6 @@
 
 - Take manual merges from gg_merge instead of the log
 - Color the resume hint of a failed run by meaning
-
-Instruction as action, ticket path as path, the --continue call as bold command
 
 ## 0.3.1 - 2026-12-02
 

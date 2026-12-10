@@ -205,11 +205,11 @@ class Maintainer {
         ..writeAsStringSync(report.text(runId: options.runId));
       ggLog(darkGray('Report: ${file.path}'));
       if (!options.dryRun) {
+        final continueCall =
+            'gg do maintain --continue -i ${path.basename(folder.path)}';
         ggLog(
-          yellow(
-            'Fix the failed repos in ${folder.path}, then run '
-            'gg do maintain --continue -i ${path.basename(folder.path)}',
-          ),
+          '${cAction('Fix the failed repos in')} ${cPath(folder.path)}'
+          '${cAction(', then run')} ${bold(cCmd(continueCall))}',
         );
       }
     } else {
